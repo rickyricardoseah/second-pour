@@ -28,7 +28,8 @@ import grape from "lucide-static/icons/grape.svg?raw";
 import stamp from "lucide-static/icons/bookmark.svg?raw";
 import search from "lucide-static/icons/search.svg?raw";
 const icons = {
-  camera, upload,
+  camera,
+  upload,
   book,
   journal,
   pen,

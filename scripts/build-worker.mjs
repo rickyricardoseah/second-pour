@@ -40,7 +40,7 @@ export default {async fetch(request,env){
 `;
 await build({
   stdin: { contents: worker, resolveDir: process.cwd(), loader: "ts" },
-  banner: {js: "const Buffer = Uint8Array;"},
+  banner: { js: "const Buffer = Uint8Array;" },
   bundle: true,
   format: "esm",
   target: "es2022",
@@ -48,3 +48,5 @@ await build({
 });
 await mkdir("dist/.openai", { recursive: true });
 await cp(".openai/hosting.json", "dist/.openai/hosting.json");
+
+await cp("drizzle", "dist/drizzle", { recursive: true });

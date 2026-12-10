@@ -997,4 +997,144 @@ footer {
     transition-duration: 0s !important;
   }
 }
-label-scanner{display:block}.scanner{border:1px solid var(--line);border-radius:6px;padding:19px;margin:0 0 22px;background:#f4f0e5}.scanner-title{display:flex;align-items:center;gap:9px;color:var(--red)}.scanner-title h3{font:27px/1.2 var(--display);color:var(--ink)}.scan-actions,.scan-presets{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}.scan-pick,.scan-presets button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;background:var(--paper);border:1px solid #b9ad96;border-radius:4px;padding:8px 13px;font-size:14px;cursor:pointer}.scan-pick:focus-within{outline:3px solid var(--red);outline-offset:2px}.scan-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.scan-formats{display:block;color:var(--quiet);font-size:12px}.scan-stage{position:relative;display:table;max-width:100%;margin:14px auto 8px;touch-action:none;cursor:crosshair;overflow:hidden}.scan-stage img{display:block;max-width:100%;max-height:440px;width:auto;height:auto;user-select:none}.crop-outline{position:absolute;border:2px solid #fff;outline:1px solid var(--red);box-shadow:0 0 0 900px #16100880;pointer-events:none}.scan-presets button[aria-pressed=true]{color:var(--red);border-color:var(--red);background:#f1e3d7}.scan-status,.scan-facts{font-size:14px;line-height:1.5}.scan-status:not(:empty){padding-top:10px;color:#65412e}.scan-result{border-top:1px solid var(--line);margin-top:12px;padding-top:15px}.scan-result h4{font:27px/1.2 var(--display);margin:7px 0}.scan-result details{margin:12px 0;color:var(--quiet);font-size:14px}.scan-result summary{cursor:pointer;padding:8px 0}.scan-evidence{white-space:pre-wrap;overflow-wrap:anywhere}.scan-edit[hidden],.scan-result[hidden]{display:none}
+label-scanner {
+  display: block;
+}
+.scanner {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 19px;
+  margin: 0 0 22px;
+  background: #f4f0e5;
+}
+.scanner-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--red);
+}
+.scanner-title h3 {
+  font: 27px/1.2 var(--display);
+  color: var(--ink);
+}
+.scan-actions,
+.scan-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.scan-pick,
+.scan-presets button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  background: var(--paper);
+  border: 1px solid #b9ad96;
+  border-radius: 4px;
+  padding: 8px 13px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.scan-pick:focus-within {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+.scan-pick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.scan-formats {
+  display: block;
+  color: var(--quiet);
+  font-size: 12px;
+}
+.scan-stage {
+  position: relative;
+  display: table;
+  max-width: 100%;
+  margin: 14px auto 8px;
+  touch-action: none;
+  cursor: crosshair;
+  overflow: hidden;
+}
+.scan-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 440px;
+  width: auto;
+  height: auto;
+  user-select: none;
+}
+.crop-outline {
+  position: absolute;
+  border: 2px solid #fff;
+  outline: 1px solid var(--red);
+  box-shadow: 0 0 0 900px #16100880;
+  pointer-events: none;
+}
+.scan-presets button[aria-pressed="true"] {
+  color: var(--red);
+  border-color: var(--red);
+  background: #f1e3d7;
+}
+.scan-status,
+.scan-facts {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.scan-status:not(:empty) {
+  padding-top: 10px;
+  color: #65412e;
+}
+.scan-result {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 15px;
+}
+.scan-result h4 {
+  font: 27px/1.2 var(--display);
+  margin: 7px 0;
+}
+.scan-result details {
+  margin: 12px 0;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.scan-result summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.scan-evidence {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.scan-edit[hidden],
+.scan-result[hidden] {
+  display: none;
+}
+dl.scan-facts {
+  display: grid;
+  grid-template-columns: minmax(74px, max-content) 1fr;
+  gap: 4px 14px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.scan-facts dt {
+  color: var(--quiet);
+}
+.scan-facts dd {
+  margin: 0;
+  font-weight: 500;
+}
+.scan-facts:empty {
+  display: none;
+}

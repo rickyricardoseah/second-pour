@@ -1,6 +1,13 @@
-import {readerAsset} from "./reader-assets";
-import {prepareLabel} from "./label-image";
+import {
+  analysePrepared,
+  hostedVision,
+  type BudgetDB,
+} from "./label-vision.ts";
+import { readerAsset } from "./reader-assets.ts";
+import { prepareLabel } from "./label-image.ts";
 export interface Env {
+  OPENAI_API_KEY?: string;
+  VISION_QUOTA?: BudgetDB;
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
 }
@@ -17,7 +24,9 @@ const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export async function api(request: Request, env: Env): Promise<Response> {
   const path = new URL(request.url).pathname;
   if (path.startsWith("/reader/")) return readerAsset(request);
-  if (path === "/api/label/prepare") return prepareLabel(request);
+  if (path === "/api/label/mode") return json({ hosted: hostedVision(env) });
+  if (path === "/api/label/prepare")
+    return analysePrepared(request, await prepareLabel(request), env);
   if (path !== "/api/journal") return json({ error: "Unknown endpoint." }, 404);
   if (!["POST", "GET"].includes(request.method)) return json({}, 405);
   if (

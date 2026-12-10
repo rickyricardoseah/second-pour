@@ -1,5 +1,5 @@
 import "./label-scanner";
-import type {Reading} from "./label-read";
+import type { Reading } from "./label-read";
 import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-500.css";
 import "@fontsource/dm-sans/latin-600.css";
@@ -153,7 +153,7 @@ function tastePage() {
 function comparison() {
   const ref = matchedBottle(entry),
     profile = ref?.profile ?? styles[entry.kind][entry.style];
-  return `<div class="comparison"><article class="notes-card"><span class="kicker">${icon("pen")} Your words</span><h3>Your tasting</h3>${entry.senses.length ? `<div class="tags">${entry.senses.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}${entry.note ? `<p class="written">${esc(entry.note)}</p>` : ""}${entry.temperature ? `<p class="temp">${icon("temp")}${esc(entry.temperature)}</p>` : ""}${!entry.note && !entry.senses.length && !entry.temperature ? "<p>You skipped the observations for this pour.</p>" : ""}</article><article class="guide-card"><span class="kicker">${icon("book")} Guide reference</span><h3>On the label</h3><p>${esc(entry.source==="own" ? [entry.bottle, entry.label].filter(Boolean).join(" · ") : ref?.label)}</p><h3>Expected style</h3><p>${esc(profile ?? "No style reference is available for this bottle. Your observations stand on their own.")}</p></article></div>`;
+  return `<div class="comparison"><article class="notes-card"><span class="kicker">${icon("pen")} Your words</span><h3>Your tasting</h3>${entry.senses.length ? `<div class="tags">${entry.senses.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}${entry.note ? `<p class="written">${esc(entry.note)}</p>` : ""}${entry.temperature ? `<p class="temp">${icon("temp")}${esc(entry.temperature)}</p>` : ""}${!entry.note && !entry.senses.length && !entry.temperature ? "<p>You skipped the observations for this pour.</p>" : ""}</article><article class="guide-card"><span class="kicker">${icon("book")} Guide reference</span><h3>On the label</h3><p>${esc(entry.source === "own" ? [entry.bottle, entry.label].filter(Boolean).join(" · ") : ref?.label)}</p><h3>Expected style</h3><p>${esc(profile ?? "No style reference is available for this bottle. Your observations stand on their own.")}</p></article></div>`;
 }
 function revealPage() {
   return (
@@ -244,10 +244,16 @@ function navigate() {
 window.addEventListener("hashchange", navigate);
 app.addEventListener("bottle-read", (e) => {
   if (view !== "tasting" || step !== "bottle" || entry.source !== "own") return;
-  const read=(e as CustomEvent<Reading>).detail;
-  entry.kind=read.kind; entry.bottle=read.name; entry.label=read.details; entry.style=read.style;
-  message="Label details applied. Check the fields before starting your tasting.";
-  persist(); render(); document.querySelector<HTMLInputElement>("#bottle-name")?.focus();
+  const read = (e as CustomEvent<Reading>).detail;
+  entry.kind = read.kind;
+  if (read.name) entry.bottle = read.name;
+  entry.label = read.details;
+  entry.style = read.style;
+  message =
+    "Label details applied. Check the fields before starting your tasting.";
+  persist();
+  render();
+  document.querySelector<HTMLInputElement>("#bottle-name")?.focus();
 });
 app.addEventListener("input", (e) => {
   const el = e.target as HTMLInputElement;

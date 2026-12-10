@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0 --port 3000",
     "typecheck": "tsc --noEmit",
     "build": "vite build && node scripts/build-worker.mjs",
-    "test:public": "node tests/public-journey.mjs"
+    "test:public": "node tests/public-journey.mjs",
+    "test": "node --test tests/labels.test.mjs"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
