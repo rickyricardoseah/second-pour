@@ -13,6 +13,7 @@ export interface Tasting {
   id: string;
   kind: Kind;
   source: "example" | "own";
+  sampleScan?: boolean;
   bottle: string;
   label: string;
   style: string;

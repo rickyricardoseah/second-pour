@@ -1138,3 +1138,38 @@ dl.scan-facts {
 .scan-facts:empty {
   display: none;
 }
+.sample-button {
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 12px 4px 5px;
+  border: 1px solid #b9ad96;
+  border-radius: 5px;
+  background: #f7f2e8;
+  color: #704730;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sample-button:hover {
+  border-color: var(--red);
+  background: #eee5d7;
+}
+.sample-button img {
+  width: 31px;
+  height: 36px;
+  border-radius: 2px;
+  object-fit: cover;
+}
+@media (max-width: 480px) {
+  .actions:has(#sample-label) {
+    gap: 8px;
+  }
+  .actions:has(#sample-label) .primary {
+    padding: 10px 14px;
+  }
+  .actions:has(#sample-label) .hint {
+    flex-basis: 100%;
+  }
+}

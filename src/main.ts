@@ -1,4 +1,4 @@
-import "./label-scanner";
+import { LabelScanner, sampleButton } from "./label-scanner";
 import type { Reading } from "./label-read";
 import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-500.css";
@@ -126,11 +126,11 @@ function bottlePage() {
             )
             .join("")}</select></label></div>`
         : ""
-    }<div class="actions">${action("begin", "Start tasting", "pen")}<span class="hint">${icon(entry.source === "example" ? "clock" : "book")}${entry.source === "example" ? "About 1 minute" : "Your own bottle"}</span></div></div></section>`
+    }<div class="actions">${action("begin", "Start tasting", "pen")}${entry.source === "example" ? sampleButton(entry.kind, 'id="sample-label"') : ""}<span class="hint">${icon(entry.source === "example" ? "clock" : "book")}${entry.source === "example" ? "About 1 minute" : "Your own bottle"}</span></div></div></section>`
   );
 }
 function miniHeader(label: string) {
-  return `<section class="mini"><div><span class="kicker">${icon(entry.kind === "Sake" ? "sake" : "wine")}${entry.source === "example" ? "Example bottle" : "Your bottle"} · ${entry.kind}</span><h1>${esc(entry.bottle)}</h1><p>${esc(matchedBottle(entry)?.place ?? (entry.label || "Personal tasting"))}</p></div><img src="/art/${entry.kind.toLowerCase()}.svg" alt=""></section>`;
+  return `<section class="mini"><div><span class="kicker">${icon(entry.kind === "Sake" ? "sake" : "wine")}${entry.sampleScan ? "Sample label" : entry.source === "example" ? "Example bottle" : "Your bottle"} · ${entry.kind}</span><h1>${esc(entry.bottle)}</h1><p>${esc(matchedBottle(entry)?.place ?? (entry.label || "Personal tasting"))}</p></div><img src="/art/${entry.kind.toLowerCase()}.svg" alt=""></section>`;
 }
 function tastePage() {
   const icons: Parameters<typeof icon>[0][] =
@@ -242,9 +242,25 @@ function navigate() {
   else render(true);
 }
 window.addEventListener("hashchange", navigate);
+app.addEventListener("sample-read", (e) => {
+  if (view !== "tasting" || step !== "bottle" || entry.source !== "own") return;
+  const read = (e as CustomEvent<Reading>).detail;
+  entry.kind = read.kind;
+  entry.bottle = read.name;
+  entry.label = read.details;
+  entry.style = read.style;
+  entry.sampleScan = true;
+  app.querySelector<HTMLInputElement>("#bottle-name")!.value = read.name;
+  app.querySelector<HTMLInputElement>("#label")!.value = read.details;
+  app.querySelector<HTMLSelectElement>("#style")!.value = read.style;
+  persist();
+  app.querySelector(".scan-result")?.scrollIntoView({ block: "nearest" });
+});
 app.addEventListener("bottle-read", (e) => {
   if (view !== "tasting" || step !== "bottle" || entry.source !== "own") return;
   const read = (e as CustomEvent<Reading>).detail;
+  entry.sampleScan =
+    (e as CustomEvent<Reading & { sample?: boolean }>).detail.sample === true;
   entry.kind = read.kind;
   if (read.name) entry.bottle = read.name;
   entry.label = read.details;
@@ -280,6 +296,7 @@ app.addEventListener("click", async (e) => {
     edited = false;
   }
   if (d.source && entry.source !== d.source) {
+    entry.sampleScan = false;
     entry.source = d.source as Tasting["source"];
     entry.bottle = entry.source === "example" ? example(entry.kind).name : "";
     entry.label = "";
@@ -307,6 +324,18 @@ app.addEventListener("click", async (e) => {
     return;
   }
   switch (b.id) {
+    case "sample-label":
+      entry.source = "own";
+      entry.bottle = "";
+      entry.label = "";
+      entry.style = "";
+      entry.sampleScan = false;
+      persist();
+      render();
+      const scanner = app.querySelector<LabelScanner>("label-scanner")!;
+      scanner.scrollIntoView({ block: "start" });
+      void scanner.scanSample();
+      return;
     case "begin":
       if (!entry.bottle.trim()) {
         const name = document.querySelector<HTMLInputElement>("#bottle-name");

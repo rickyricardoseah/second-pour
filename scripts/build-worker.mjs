@@ -11,6 +11,7 @@ const mime = {
   ".woff2": "font/woff2",
   ".woff": "font/woff",
   ".png": "image/png",
+  ".jpg": "image/jpeg",
 };
 async function collect(dir) {
   for (const file of await readdir(dir, { withFileTypes: true })) {

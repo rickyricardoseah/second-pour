@@ -8,7 +8,9 @@
     "typecheck": "tsc --noEmit",
     "build": "vite build && node scripts/build-worker.mjs",
     "test:public": "node tests/public-journey.mjs",
-    "test": "node --test tests/labels.test.mjs"
+    "test": "node --test tests/labels.test.mjs",
+    "test:labels": "node tests/public-labels.mjs",
+    "test:samples": "node tests/public-samples.mjs"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

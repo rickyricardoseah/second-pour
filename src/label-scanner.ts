@@ -12,7 +12,11 @@ const presets: Record<string, Crop> = {
   Middle: { left: 0.29, top: 0, width: 0.42, height: 1 },
   Right: { left: 0.57, top: 0, width: 0.43, height: 1 },
 };
-class LabelScanner extends HTMLElement {
+export function sampleButton(kind: Kind, attribute: string) {
+  return `<button type="button" ${attribute} class="sample-button"><img alt="" src="/samples/${kind.toLowerCase()}.jpg"><span>Scan sample ${kind.toLowerCase()} label</span></button>`;
+}
+export class LabelScanner extends HTMLElement {
+  private sample = false;
   private photo?: Awaited<ReturnType<typeof openPhoto>>;
   private region: Crop = { ...full };
   private reading?: Reading;
@@ -24,7 +28,7 @@ class LabelScanner extends HTMLElement {
     return this.querySelector<E>(selector)!;
   }
   connectedCallback() {
-    this.innerHTML = `<section class="scanner"><div class="scanner-title">${icon("camera")}<h3>Read a bottle label</h3></div><p class="muted">Photograph one label, or choose a photo and select the bottle.</p><div class="scan-actions"><label class="scan-pick">${icon("camera")}Take a photo<input type="file" data-photo="camera" accept="image/*,.heic,.heif" capture="environment"></label><label class="scan-pick">${icon("upload")}Upload photo<input type="file" data-photo="upload" accept="${accept}"></label></div><small class="scan-formats">JPEG, PNG, WebP or iPhone HEIC · up to 48 MB</small><div class="scan-edit" hidden><div class="scan-stage"><img alt="Your uploaded bottle label" draggable="false"><div class="crop-outline"></div></div><p class="muted">Drag around one label, or choose an area.</p><div class="scan-presets" aria-label="Select a bottle in the photo">${Object.keys(
+    this.innerHTML = `<section class="scanner"><div class="scanner-title">${icon("camera")}<h3>Read a bottle label</h3></div><p class="muted">Photograph one label, or choose a photo and select the bottle.</p><div class="scan-actions"><label class="scan-pick">${icon("camera")}Take a photo<input type="file" data-photo="camera" accept="image/*,.heic,.heif" capture="environment"></label><label class="scan-pick">${icon("upload")}Upload photo<input type="file" data-photo="upload" accept="${accept}"></label>${sampleButton(this.dataset.kind === "Wine" ? "Wine" : "Sake", 'data-scan="sample"')}</div><small class="scan-formats">JPEG, PNG, WebP or iPhone HEIC · up to 48 MB</small><div class="scan-edit" hidden><div class="scan-stage"><img alt="Your uploaded bottle label" draggable="false"><div class="crop-outline"></div></div><p class="muted">Drag around one label, or choose an area.</p><div class="scan-presets" aria-label="Select a bottle in the photo">${Object.keys(
       presets,
     )
       .map(
@@ -53,6 +57,9 @@ class LabelScanner extends HTMLElement {
         return;
       }
       switch (b.dataset.scan) {
+        case "sample":
+          void this.scanSample();
+          break;
         case "remove":
           this.reset();
           this.status("Photo removed.");
@@ -63,8 +70,8 @@ class LabelScanner extends HTMLElement {
         case "use":
           if (this.reading)
             this.dispatchEvent(
-              new CustomEvent<Reading>("bottle-read", {
-                detail: this.reading,
+              new CustomEvent("bottle-read", {
+                detail: { ...this.reading, sample: this.sample },
                 bubbles: true,
               }),
             );
@@ -153,9 +160,30 @@ class LabelScanner extends HTMLElement {
     );
     this.status("");
   }
-  private async open(file: File) {
+  async scanSample() {
     this.reset();
     const ticket = this.sequence;
+    const kind = this.dataset.kind === "Wine" ? "wine" : "sake";
+    this.status("Opening the sample " + kind + " bottle…");
+    try {
+      const r = await fetch("/samples/" + kind + ".jpg");
+      if (!r.ok)
+        throw Error("The sample image could not be loaded. Please try again.");
+      const file = new File([await r.blob()], kind + "-sample.jpg", {
+        type: "image/jpeg",
+      });
+      if (this.sequence === ticket) await this.open(file, true);
+    } catch (err) {
+      if (ticket === this.sequence)
+        this.status(
+          err instanceof Error ? err.message : "Could not load the sample.",
+        );
+    }
+  }
+  private async open(file: File, sample = false) {
+    this.reset();
+    const ticket = this.sequence;
+    this.sample = sample;
     this.status("Opening photo…");
     try {
       const decoded = await openPhoto(file);
@@ -164,9 +192,16 @@ class LabelScanner extends HTMLElement {
         return;
       }
       this.photo = decoded;
+      this.ui<HTMLImageElement>(".scan-stage img").alt = sample
+        ? "Illustrated sample " + this.dataset.kind + " bottle"
+        : "Your uploaded bottle label";
       this.ui<HTMLImageElement>(".scan-stage img").src = decoded.preview;
       this.ui(".scan-edit").hidden = false;
       this.setCrop({ ...full }, "Full");
+      if (sample) {
+        await this.analyse();
+        return;
+      }
       this.status(
         decoded.heif
           ? "HEIC photo ready. Select a label to analyse."
@@ -201,7 +236,10 @@ class LabelScanner extends HTMLElement {
 
     box.querySelector(".scan-evidence")!.textContent =
       result.evidence || "No legible text found.";
-    if (result.name || result.fields.length) {
+    if (
+      (!this.sample || !result.name) &&
+      (result.name || result.fields.length)
+    ) {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "primary";
@@ -235,7 +273,7 @@ class LabelScanner extends HTMLElement {
         method: "POST",
         headers: {
           "Content-Type": "image/jpeg",
-          "X-Label-Vision": this.hosted ? "hosted" : "device",
+          "X-Label-Vision": this.hosted && !this.sample ? "hosted" : "device",
           "X-Label-Kind": this.dataset.kind ?? "Sake",
         },
         body: crop,
@@ -263,7 +301,18 @@ class LabelScanner extends HTMLElement {
           signal,
         );
       }
-      if (!signal.aborted) this.show(result);
+      if (!signal.aborted) {
+        this.show(result);
+        if (this.sample && result.name) {
+          this.ui(".scan-edit").hidden = true;
+          this.dispatchEvent(
+            new CustomEvent("sample-read", { detail: result, bubbles: true }),
+          );
+          this.status(
+            "Sample label read. The bottle fields are filled in below.",
+          );
+        }
+      }
     } catch (err) {
       if (!signal.aborted)
         this.status(
