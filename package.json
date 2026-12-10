@@ -6,10 +6,13 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "typecheck": "tsc --noEmit",
-    "build": "vite build && node scripts/build-worker.mjs"
+    "build": "vite build && node scripts/build-worker.mjs",
+    "test:public": "node tests/public-journey.mjs"
   },
   "devDependencies": {
+    "@types/node": "26.6.11",
     "esbuild": "0.28.2",
+    "playwright-core": "1.65.2",
     "typescript": "7.0.2",
     "vite": "8.4.2"
   },
