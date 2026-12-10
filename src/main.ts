@@ -1,3 +1,5 @@
+import "./label-scanner";
+import type {Reading} from "./label-read";
 import "@fontsource/dm-sans/latin-400.css";
 import "@fontsource/dm-sans/latin-500.css";
 import "@fontsource/dm-sans/latin-600.css";
@@ -113,9 +115,9 @@ function bottlePage() {
     `<button class="choice ${entry.source === src ? "selected" : ""}" data-source="${src}" aria-pressed="${entry.source === src}"><span class="choice-top"><span class="choice-icon">${icon(ic)}</span><span class="radio">${entry.source === src ? icon("check") : ""}</span></span><strong>${title}</strong><span class="choice-sub">${sub}</span></button>`;
   return (
     hero() +
-    `<section class="sheet"><div class="sheet-meta"><span class="kicker">${icon("edit")} New tasting</span>${switcher()}</div><div class="sheet-body"><h2>Choose your bottle</h2><p class="muted">Start with a guided example or taste a bottle of your own.</p><div class="choices">${card("example", "Try an example", guide.name, "book")}${card("own", "Use my own bottle", "Enter the details from your label", "bottle")}</div>${
+    `<section class="sheet"><div class="sheet-meta"><span class="kicker">${icon("edit")} New tasting</span>${switcher()}</div><div class="sheet-body"><h2>Choose your bottle</h2><p class="muted">Start with a guided example or taste a bottle of your own.</p><div class="choices">${card("example", "Try an example", guide.name, "book")}${card("own", "Use my own bottle", "Scan a label or enter its details", "bottle")}</div>${
       entry.source === "own"
-        ? `<div class="manual"><label>Bottle name<input id="bottle-name" maxlength="160" required placeholder="Name on the label" value="${esc(entry.bottle)}"></label><label>Other label details <small>Optional</small><input id="label" maxlength="250" placeholder="Producer, region or vintage" value="${esc(entry.label)}"></label><label>Style <small>Optional</small><select id="style"><option value="">I'm unsure</option>${Object.keys(
+        ? `<label-scanner data-kind="${entry.kind}"></label-scanner><div class="manual"><label>Bottle name<input id="bottle-name" maxlength="160" required placeholder="Name on the label" value="${esc(entry.bottle)}"></label><label>Other label details <small>Optional</small><input id="label" maxlength="250" placeholder="Producer, region or vintage" value="${esc(entry.label)}"></label><label>Style <small>Optional</small><select id="style"><option value="">I'm unsure</option>${Object.keys(
             styles[entry.kind],
           )
             .map(
@@ -124,7 +126,7 @@ function bottlePage() {
             )
             .join("")}</select></label></div>`
         : ""
-    }<div class="actions">${action("begin", "Start tasting", "pen")}<span class="hint">${icon(entry.source === "example" ? "clock" : "book")}${entry.source === "example" ? "About 1 minute" : "Guided manual entry"}</span></div></div></section>`
+    }<div class="actions">${action("begin", "Start tasting", "pen")}<span class="hint">${icon(entry.source === "example" ? "clock" : "book")}${entry.source === "example" ? "About 1 minute" : "Your own bottle"}</span></div></div></section>`
   );
 }
 function miniHeader(label: string) {
@@ -151,7 +153,7 @@ function tastePage() {
 function comparison() {
   const ref = matchedBottle(entry),
     profile = ref?.profile ?? styles[entry.kind][entry.style];
-  return `<div class="comparison"><article class="notes-card"><span class="kicker">${icon("pen")} Your words</span><h3>Your tasting</h3>${entry.senses.length ? `<div class="tags">${entry.senses.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}${entry.note ? `<p class="written">${esc(entry.note)}</p>` : ""}${entry.temperature ? `<p class="temp">${icon("temp")}${esc(entry.temperature)}</p>` : ""}${!entry.note && !entry.senses.length && !entry.temperature ? "<p>You skipped the observations for this pour.</p>" : ""}</article><article class="guide-card"><span class="kicker">${icon("book")} Guide reference</span><h3>On the label</h3><p>${esc(ref?.label ?? [entry.bottle, entry.label, entry.style].filter(Boolean).join(" · "))}</p><h3>Expected style</h3><p>${esc(profile ?? "No style reference is available for this bottle. Your observations stand on their own.")}</p></article></div>`;
+  return `<div class="comparison"><article class="notes-card"><span class="kicker">${icon("pen")} Your words</span><h3>Your tasting</h3>${entry.senses.length ? `<div class="tags">${entry.senses.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}${entry.note ? `<p class="written">${esc(entry.note)}</p>` : ""}${entry.temperature ? `<p class="temp">${icon("temp")}${esc(entry.temperature)}</p>` : ""}${!entry.note && !entry.senses.length && !entry.temperature ? "<p>You skipped the observations for this pour.</p>" : ""}</article><article class="guide-card"><span class="kicker">${icon("book")} Guide reference</span><h3>On the label</h3><p>${esc(entry.source==="own" ? [entry.bottle, entry.label].filter(Boolean).join(" · ") : ref?.label)}</p><h3>Expected style</h3><p>${esc(profile ?? "No style reference is available for this bottle. Your observations stand on their own.")}</p></article></div>`;
 }
 function revealPage() {
   return (
@@ -240,6 +242,13 @@ function navigate() {
   else render(true);
 }
 window.addEventListener("hashchange", navigate);
+app.addEventListener("bottle-read", (e) => {
+  if (view !== "tasting" || step !== "bottle" || entry.source !== "own") return;
+  const read=(e as CustomEvent<Reading>).detail;
+  entry.kind=read.kind; entry.bottle=read.name; entry.label=read.details; entry.style=read.style;
+  message="Label details applied. Check the fields before starting your tasting.";
+  persist(); render(); document.querySelector<HTMLInputElement>("#bottle-name")?.focus();
+});
 app.addEventListener("input", (e) => {
   const el = e.target as HTMLInputElement;
   if (el.id === "search") {

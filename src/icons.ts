@@ -1,3 +1,5 @@
+import camera from "lucide-static/icons/camera.svg?raw";
+import upload from "lucide-static/icons/image-plus.svg?raw";
 import book from "lucide-static/icons/book-open.svg?raw";
 import journal from "lucide-static/icons/notebook.svg?raw";
 import pen from "lucide-static/icons/pen-line.svg?raw";
@@ -26,6 +28,7 @@ import grape from "lucide-static/icons/grape.svg?raw";
 import stamp from "lucide-static/icons/bookmark.svg?raw";
 import search from "lucide-static/icons/search.svg?raw";
 const icons = {
+  camera, upload,
   book,
   journal,
   pen,

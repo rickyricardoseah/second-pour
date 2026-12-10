@@ -1,3 +1,4 @@
+import {readerAsset} from "./reader-assets";
 import {prepareLabel} from "./label-image";
 export interface Env {
   SUPABASE_URL: string;
@@ -15,6 +16,7 @@ const json = (data: unknown, status = 200, headers = new Headers()) => {
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export async function api(request: Request, env: Env): Promise<Response> {
   const path = new URL(request.url).pathname;
+  if (path.startsWith("/reader/")) return readerAsset(request);
   if (path === "/api/label/prepare") return prepareLabel(request);
   if (path !== "/api/journal") return json({ error: "Unknown endpoint." }, 404);
   if (!["POST", "GET"].includes(request.method)) return json({}, 405);

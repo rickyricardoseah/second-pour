@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
         name: "local-journal",
         configureServer(server) {
           server.middlewares.use(async (req, res, next) => {
-            if (!req.url?.startsWith("/api/")) return next();
+            if (!req.url?.startsWith("/api/") && !req.url?.startsWith("/reader/")) return next();
             const url = new URL(
               req.url,
               "http://" + (req.headers.host ?? "localhost:3000"),

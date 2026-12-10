@@ -30,7 +30,7 @@ import {api} from './server/api.ts'
 const assets=${JSON.stringify(assets)}
 export default {async fetch(request,env){
   const url=new URL(request.url)
-  if(url.pathname.startsWith('/api/')){
+  if(url.pathname.startsWith('/api/') || url.pathname.startsWith('/reader/')){
     try{return await api(request,env)}catch{return Response.json({error:'Journal connection interrupted.'},{status:503,headers:{'Cache-Control':'no-store'}})}
   }
   const asset=assets[url.pathname==='/'?'/index.html':url.pathname]
