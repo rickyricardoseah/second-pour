@@ -19,6 +19,9 @@
   "dependencies": {
     "@fontsource/dm-sans": "5.3.1",
     "@fontsource/instrument-serif": "5.3.1",
-    "lucide-static": "1.89.0"
+    "heic-to": "1.6.7",
+    "jpeg-js": "0.4.4",
+    "lucide-static": "1.89.0",
+    "tesseract.js": "7.0.0"
   }
 }

@@ -40,6 +40,7 @@ export default {async fetch(request,env){
 `;
 await build({
   stdin: { contents: worker, resolveDir: process.cwd(), loader: "ts" },
+  banner: {js: "const Buffer = Uint8Array;"},
   bundle: true,
   format: "esm",
   target: "es2022",

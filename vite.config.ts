@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
                   method: req.method,
                   body:
                     req.method === "POST"
-                      ? Buffer.concat(body).toString()
+                      ? new Uint8Array(Buffer.concat(body))
                       : undefined,
                 }),
                 {
