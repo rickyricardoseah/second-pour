@@ -150,10 +150,23 @@ function tastePage() {
     `<section class="sheet sheet-body"><span class="kicker">${icon("pen")} Your observations</span><h2>What do you notice?</h2><p class="muted">Take a sip. Pick any words that fit, or skip straight to the reveal.</p><div class="chips">${chips(senses[entry.kind], "sense")}</div>${entry.kind === "Sake" ? `<h3>Serving temperature <small>Optional</small></h3><div class="chips">${chips(["Chilled", "Room temperature", "Warm"], "temperature")}</div>` : ""}<label class="note-label">Tasting note <small>Optional</small><textarea id="note" rows="3" maxlength="2000" placeholder="Put the sip into your own words…">${esc(entry.note)}</textarea></label><div class="actions">${action("reveal", "Reveal the guide", "eye")}${button("to-bottle", "Bottle details")}</div></section>`
   );
 }
+function tastingExercise() {
+  const has = (word: string) => entry.senses.includes(word);
+  if (entry.kind === "Wine") {
+    if (has("Firm tannin")) return "Feel the inside of your cheeks after a sip. Tannin gives a drying grip. Now follow the fruit flavour separately to judge the length of the finish.";
+    if (has("Bright acidity")) return "After a sip, notice how much your mouth waters. That is a clue to acidity. Swallow or spit, then notice how long the fruit flavour itself lasts.";
+    if (has("Full body") || has("Light body")) return "Body is the weight of the wine on your tongue. Compare that weight with the strength of its aromas. Can you smell it easily even if it feels light?";
+    return "Smell first and name one fruit if you can. Then take a sip to assess sweetness and mouthwatering acidity separately. After swallowing or spitting, notice how long the flavour lasts.";
+  }
+  if (has("Savoury") || has("Rice-like")) return "Smell for steamed rice or cereal, then take a sip. Umami is a savoury taste, like broth. Can you distinguish that taste from the rice aroma and the weight on your tongue?";
+  if (has("Fruity") || has("Floral")) return "Smell for a fruit or flower you recognise. Then take a sip and assess sweetness on the tongue. A sake can smell of ripe pear and still taste dry.";
+  if (entry.temperature) return "Try a second sip as the temperature changes slightly. Compare the intensity of the aroma and the weight on your tongue, then notice which flavour lasts longest.";
+  return "Smell first, then taste for sweetness, acidity and savoury umami. After swallowing or spitting, notice which flavour remains and how quickly it fades.";
+}
 function comparison() {
   const ref = matchedBottle(entry),
     profile = ref?.profile ?? styles[entry.kind][entry.style];
-  return `<div class="comparison"><article class="notes-card"><span class="kicker">${icon("pen")} Your words</span><h3>Your tasting</h3>${entry.senses.length ? `<div class="tags">${entry.senses.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}${entry.note ? `<p class="written">${esc(entry.note)}</p>` : ""}${entry.temperature ? `<p class="temp">${icon("temp")}${esc(entry.temperature)}</p>` : ""}${!entry.note && !entry.senses.length && !entry.temperature ? "<p>You skipped the observations for this pour.</p>" : ""}</article><article class="guide-card"><span class="kicker">${icon("book")} Guide reference</span><h3>On the label</h3><p>${esc(entry.source === "own" ? [entry.bottle, entry.label].filter(Boolean).join(" · ") : ref?.label)}</p><h3>Expected style</h3><p>${esc(profile ?? "No style reference is available for this bottle. Your observations stand on their own.")}</p></article></div>`;
+  return `<div class="comparison"><article class="notes-card"><span class="kicker">${icon("pen")} Your words</span><h3>Your tasting</h3>${entry.senses.length ? `<div class="tags">${entry.senses.map((s) => `<span>${esc(s)}</span>`).join("")}</div>` : ""}${entry.note ? `<p class="written">${esc(entry.note)}</p>` : ""}${entry.temperature ? `<p class="temp">${icon("temp")}${esc(entry.temperature)}</p>` : ""}${!entry.note && !entry.senses.length && !entry.temperature ? "<p>You skipped the observations for this pour.</p>" : ""}</article><article class="guide-card"><span class="kicker">${icon("book")} Guide reference</span><h3>On the label</h3><p>${esc(entry.source === "own" ? [entry.bottle, entry.label].filter(Boolean).join(" · ") : ref?.label)}</p><h3>Expected style</h3><p>${esc(profile ?? "No style reference is available for this bottle. Your observations stand on their own.")}</p><h3>Try a second sip</h3><p>${esc(tastingExercise())}</p></article></div>`;
 }
 function revealPage() {
   return (

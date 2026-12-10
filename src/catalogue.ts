@@ -7,6 +7,7 @@ export interface Bottle {
   place: string;
   label: string;
   profile: string;
+  comparisonCue: string;
   traits: string[];
 }
 export interface Tasting {
@@ -31,7 +32,8 @@ export const bottles: Bottle[] = [
     place: "Niigata, Japan",
     label: "Hakkaisan · Tokubetsu Honjozo",
     profile:
-      "Typically light and clean, with gentle steamed-rice notes and a dry finish.",
+      "Look for steamed rice on the nose. On the palate, this sake is typically light in body and dry, with a clean finish.",
+    comparisonCue: "compare the weight of the sake on your tongue with how long the rice flavour lingers",
     traits: ["Light", "Rice-like"],
   },
   {
@@ -41,7 +43,8 @@ export const bottles: Bottle[] = [
     place: "Yamaguchi, Japan",
     label: "Dassai 45 · Junmai Daiginjo",
     profile:
-      "An aromatic style often associated with pear and melon, a silky texture and a light finish.",
+      "Pear and melon are typical ginjo aromas. The palate is often silky and relatively light. A fruit aroma can be vivid even when the sake tastes dry.",
+    comparisonCue: "smell for pear or melon, then taste for sweetness as a separate sensation",
     traits: ["Fruity", "Light", "Floral"],
   },
   {
@@ -51,7 +54,8 @@ export const bottles: Bottle[] = [
     place: "Ishikawa, Japan",
     label: "Tengumai · Yamahai Junmai",
     profile:
-      "A fuller, savoury style with deep rice notes and a rounded finish.",
+      "Expect steamed-rice or cereal aromas, a fuller body and a savoury palate. Look for umami, the lingering savoury taste you might recognise from broth.",
+    comparisonCue: "compare the weight on your tongue with the savoury flavour that lingers after swallowing",
     traits: ["Rich", "Savoury", "Rice-like"],
   },
   {
@@ -61,7 +65,8 @@ export const bottles: Bottle[] = [
     place: "Marlborough, New Zealand",
     label: "Cloudy Bay · Marlborough Sauvignon Blanc",
     profile:
-      "Expect bright citrus and tropical fruit, lively acidity and a fresh finish.",
+      "Look for citrus and tropical fruit on the nose. The palate is typically dry with high acidity. Notice whether the fruit flavour persists after the initial mouthwatering sensation.",
+    comparisonCue: "look for citrus on the nose, then notice how strongly your mouth waters after a sip",
     traits: ["Citrus", "Tropical fruit", "Bright acidity", "Light body"],
   },
   {
@@ -71,7 +76,8 @@ export const bottles: Bottle[] = [
     place: "Mosel, Germany",
     label: "Dr. L · Mosel Riesling",
     profile:
-      "Often light-bodied and fragrant, with orchard fruit, a little sweetness and bright acidity.",
+      "Expect orchard-fruit aromas and a light body. A little residual sweetness often balances bright acidity. Look for sweetness on the tongue and a separate mouthwatering response.",
+    comparisonCue: "compare the apple-like fruit aroma with the balance of sweetness and mouthwatering acidity",
     traits: ["Orchard fruit", "Light body", "Bright acidity", "Citrus"],
   },
   {
@@ -81,7 +87,8 @@ export const bottles: Bottle[] = [
     place: "Rhône Valley, France",
     label: "E. Guigal · Côtes du Rhône · Rouge",
     profile:
-      "A fuller red with dark fruit, spice and a noticeable tannic grip.",
+      "Expect dark fruit and spice on the nose, with a fuller body and noticeable tannin on the palate. Follow the fruit flavour into the finish while the gums may still feel dry.",
+    comparisonCue: "compare the weight on your tongue with the drying grip of tannin on your gums",
     traits: ["Dark fruit", "Full body", "Firm tannin"],
   },
 ];
@@ -143,14 +150,10 @@ export function recommend(entry: Tasting): { bottle: Bottle; reason: string } {
     entry.order === "No"
       ? "you would pass on another pour"
       : `you rated this ${entry.stars}/5`;
-  const direction = bottle.traits
-    .slice(0, 2)
-    .map((x) => x.toLowerCase())
-    .join(" and ");
   const reason = disliked
-    ? `Since ${verdict}, explore a different bottle with a ${direction} profile.`
+    ? `Since ${verdict}, try a different profile and ${bottle.comparisonCue}.`
     : match
-      ? `You noticed “${match.toLowerCase()}” in this pour, a quality also found in the guide for this bottle.`
-      : `Given your ${entry.stars}/5 rating, try another ${entry.kind.toLowerCase()} with a ${direction} profile.`;
+      ? `You noticed “${match.toLowerCase()}”, a trait in this bottle’s guide, so ${bottle.comparisonCue} on your next tasting.`
+      : `Given your ${entry.stars}/5 rating, try this ${entry.kind.toLowerCase()} and ${bottle.comparisonCue}.`;
   return { bottle, reason };
 }
