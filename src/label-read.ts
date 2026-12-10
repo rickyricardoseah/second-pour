@@ -1,5 +1,8 @@
 import { bottles, type Kind } from "./catalogue.ts";
 
+import { corroboratedRegions, detectLabelRegions } from "./label-regions.ts";
+import type { Crop } from "./label-photo";
+
 export interface Fact {
   label: string;
   value: string;
@@ -164,7 +167,9 @@ export async function readLabel(
   kind: Kind,
   onProgress: (s: string) => void,
   signal: AbortSignal,
-): Promise<Reading> {
+  detectSize?: { width: number; height: number; visual: Crop[] },
+  mixedLineup = false,
+): Promise<Reading | { regions: Crop[] }> {
   const { createWorker, OEM, PSM } = await import("tesseract.js");
   signal.throwIfAborted();
   let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
@@ -187,7 +192,7 @@ export async function readLabel(
   try {
     const run = async () => {
       worker = await createWorker(
-        kind === "Sake" ? ["eng", "jpn"] : ["eng"],
+        kind === "Sake" || mixedLineup ? ["eng", "jpn"] : ["eng"],
         OEM.LSTM_ONLY,
         {
           workerPath: new URL("/reader/worker.min.js", location.origin).href,
@@ -216,12 +221,45 @@ export async function readLabel(
         throw Error("Reading cancelled.");
       }
       await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
-      const recognize = async (input: Blob | HTMLCanvasElement) => {
+      const recognize = async (
+        input: Blob | HTMLCanvasElement,
+        findLabels = false,
+      ) => {
         const result = await worker!.recognize(
           input,
           {},
           { blocks: true, text: true },
         );
+        if (findLabels && detectSize) {
+          const words = (result.data.blocks ?? []).flatMap((block) =>
+            block.paragraphs.flatMap((paragraph) =>
+              paragraph.lines.flatMap((line) => line.words),
+            ),
+          );
+          const visual = corroboratedRegions(
+            detectSize.visual,
+            words,
+            detectSize.width,
+            detectSize.height,
+          );
+          if (visual.length > 1) return { regions: visual };
+          const regions = detectLabelRegions(
+            words,
+            detectSize.width,
+            detectSize.height,
+          );
+          if (regions.length > 1) return { regions };
+          const text = result.data.text
+            .normalize("NFD")
+            .replace(/\p{M}/gu, "")
+            .replace(/\s+/g, " ");
+          if (
+            matches.filter(([, criteria]) =>
+              criteria.every((re) => re.test(text)),
+            ).length > 1
+          )
+            return { regions: [] };
+        }
         const lines = (result.data.blocks ?? []).flatMap((b) =>
           b.paragraphs.flatMap((p) =>
             p.lines.map((l) => ({
@@ -233,7 +271,8 @@ export async function readLabel(
         );
         return interpret(lines, kind);
       };
-      const first = await recognize(blob);
+      const first = await recognize(blob, Boolean(detectSize));
+      if ("regions" in first) return first;
       if (first.name || first.fields.length || signal.aborted) return first;
       // A whole-bottle photo can leave the label very small. Examine the
       // bottle body at higher scale, always inside the user's selected region.
@@ -262,7 +301,9 @@ export async function readLabel(
             zoom.height,
           );
         const second = await recognize(zoom);
-        return second.name || second.fields.length ? second : first;
+        return "regions" in second || second.name || second.fields.length
+          ? second
+          : first;
       } finally {
         URL.revokeObjectURL(url);
       }

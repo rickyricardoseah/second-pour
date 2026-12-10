@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { detectLabelRegions } from "../src/label-regions.ts";
 import { interpret } from "../src/label-read.ts";
 import { analysePrepared } from "../server/label-vision.ts";
 const lines = (...values) =>
@@ -53,4 +54,21 @@ test("without a key or remaining allowance the server returns the local-reader i
     }),
     image,
   );
+});
+
+test("multi-label detection keeps the rows of a single label together and separates repeated bottles", () => {
+  const label = (x, y) =>
+    ["Wittmann", "Riesling", "2025"].map((text, i) => ({
+      text,
+      confidence: 95,
+      bbox: { x0: x, x1: x + 130, y0: y + i * 30, y1: y + i * 30 + 18 },
+    }));
+  const one = label(50, 40);
+  assert.deepEqual(detectLabelRegions(one, 800, 600), []);
+  const sideBySide = detectLabelRegions([...one, ...label(470, 72)], 800, 600);
+  assert.equal(sideBySide.length, 2);
+  assert.ok(sideBySide[0].left + sideBySide[0].width < sideBySide[1].left);
+  const stacked = detectLabelRegions([...one, ...label(50, 385)], 800, 600);
+  assert.equal(stacked.length, 2);
+  assert.ok(stacked[0].top + stacked[0].height < stacked[1].top);
 });

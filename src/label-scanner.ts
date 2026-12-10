@@ -1,6 +1,7 @@
 import { icon } from "./icons";
 import type { Kind } from "./catalogue";
 import { cropPhoto, full, openPhoto, type Crop } from "./label-photo";
+import { visualLabelRegions } from "./label-regions";
 import type { Reading } from "./label-read";
 
 const accept =
@@ -20,6 +21,7 @@ export class LabelScanner extends HTMLElement {
   private photo?: Awaited<ReturnType<typeof openPhoto>>;
   private region: Crop = { ...full };
   private reading?: Reading;
+  private regions: Crop[] = [];
   private hosted = false;
   private sequence = 0;
   private controller?: AbortController;
@@ -28,7 +30,7 @@ export class LabelScanner extends HTMLElement {
     return this.querySelector<E>(selector)!;
   }
   connectedCallback() {
-    this.innerHTML = `<section class="scanner"><div class="scanner-title">${icon("camera")}<h3>Read a bottle label</h3></div><p class="muted">Photograph one label, or choose a photo and select the bottle.</p><div class="scan-actions"><label class="scan-pick">${icon("camera")}Take a photo<input type="file" data-photo="camera" accept="image/*,.heic,.heif" capture="environment"></label><label class="scan-pick">${icon("upload")}Upload photo<input type="file" data-photo="upload" accept="${accept}"></label>${sampleButton(this.dataset.kind === "Wine" ? "Wine" : "Sake", 'data-scan="sample"')}</div><small class="scan-formats">JPEG, PNG, WebP or iPhone HEIC · up to 48 MB</small><div class="scan-edit" hidden><div class="scan-stage"><img alt="Your uploaded bottle label" draggable="false"><div class="crop-outline"></div></div><p class="muted">Drag around one label, or choose an area.</p><div class="scan-presets" aria-label="Select a bottle in the photo">${Object.keys(
+    this.innerHTML = `<section class="scanner"><div class="scanner-title">${icon("camera")}<h3>Read a bottle label</h3></div><p class="muted">A single label is read automatically. For a lineup, choose the label you want.</p><div class="scan-actions"><label class="scan-pick">${icon("camera")}Take a photo<input type="file" data-photo="camera" accept="image/*,.heic,.heif" capture="environment"></label><label class="scan-pick">${icon("upload")}Upload photo<input type="file" data-photo="upload" accept="${accept}"></label>${sampleButton(this.dataset.kind === "Wine" ? "Wine" : "Sake", 'data-scan="sample"')}</div><small class="scan-formats">JPEG, PNG, WebP or iPhone HEIC · up to 48 MB</small><small class="scan-formats" data-disclosure>Second Pour processes the photo. Your journal stores the text you confirm.</small><div class="scan-edit" hidden><div class="scan-stage"><img alt="Your uploaded bottle label" draggable="false"><div class="crop-outline" hidden></div><div class="label-markers"></div></div><div class="label-options"></div><div class="manual-area" hidden><p class="muted">Drag around one label, or choose an area.</p><div class="scan-presets" aria-label="Select a bottle in the photo">${Object.keys(
       presets,
     )
       .map(
@@ -37,7 +39,7 @@ export class LabelScanner extends HTMLElement {
       )
       .join(
         "",
-      )}</div><div class="scan-actions"><button type="button" class="primary" data-scan="read">${icon("eye")}Analyse label</button><button type="button" class="text-button" data-scan="remove">Remove photo</button></div><small class="scan-formats" data-disclosure>Only the selected area is sent to Second Pour. Your journal stores the confirmed text.</small></div><p class="scan-status" role="status" aria-live="polite"></p><div class="scan-result" hidden></div></section>`;
+      )}</div><div class="scan-actions"><button type="button" class="primary" data-scan="read">${icon("eye")}Analyse label</button></div></div><div class="scan-actions"><button type="button" class="text-button" data-scan="adjust">Adjust label area</button><button type="button" class="text-button" data-scan="remove">Remove photo</button></div></div><p class="scan-status" role="status" aria-live="polite"></p><div class="scan-result" hidden></div></section>`;
     void fetch("/api/label/mode", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { hosted: false }))
       .then((mode) => {
@@ -45,13 +47,29 @@ export class LabelScanner extends HTMLElement {
         this.hosted = mode.hosted === true;
         if (this.hosted)
           this.ui("[data-disclosure]").textContent =
-            "The selected crop is sent to OpenAI for identification. Your journal stores the confirmed text.";
+            "Second Pour checks the photo for labels. The single label or the area you choose is sent to OpenAI for identification.";
       })
       .catch(() => {});
     this.onclick = (e) => {
       e.stopPropagation();
       const b = (e.target as HTMLElement).closest("button");
       if (!b) return;
+      if (b.dataset.label !== undefined) {
+        const region = this.regions[Number(b.dataset.label)];
+        if (!region) return;
+        this.ui(".manual-area").hidden = true;
+        this.ui(".label-markers").hidden = false;
+        this.setCrop(region, "");
+        this.querySelectorAll<HTMLButtonElement>("[data-label]").forEach(
+          (choice) =>
+            choice.setAttribute(
+              "aria-pressed",
+              String(choice.dataset.label === b.dataset.label),
+            ),
+        );
+        void this.analyse();
+        return;
+      }
       if (b.dataset.area) {
         this.setCrop({ ...presets[b.dataset.area] }, b.dataset.area);
         return;
@@ -63,6 +81,14 @@ export class LabelScanner extends HTMLElement {
         case "remove":
           this.reset();
           this.status("Photo removed.");
+          break;
+        case "adjust":
+          this.setCrop(this.region, "");
+          this.ui(".manual-area").hidden = false;
+          this.ui(".label-markers").hidden = true;
+          this.status(
+            "Drag around a label or choose an area, then tap Analyse label.",
+          );
           break;
         case "read":
           void this.analyse();
@@ -95,7 +121,8 @@ export class LabelScanner extends HTMLElement {
       };
     };
     stage.onpointerdown = (e) => {
-      if (!this.photo || e.button !== 0) return;
+      if (!this.photo || this.ui(".manual-area").hidden || e.button !== 0)
+        return;
       stage.setPointerCapture(e.pointerId);
       this.start = point(e);
     };
@@ -126,11 +153,18 @@ export class LabelScanner extends HTMLElement {
     this.sequence++;
     this.controller?.abort();
     if (this.photo) URL.revokeObjectURL(this.photo.preview);
+    this.start = undefined;
+    this.regions = [];
     this.photo = undefined;
     this.reading = undefined;
   }
   private reset() {
     this.dispose();
+    this.ui(".manual-area").hidden = true;
+    this.ui(".crop-outline").hidden = true;
+    this.ui(".label-markers").replaceChildren();
+    this.ui(".label-markers").hidden = false;
+    this.ui(".label-options").replaceChildren();
     this.ui(".scan-edit").hidden = true;
     this.ui(".scan-result").hidden = true;
     this.ui<HTMLImageElement>(".scan-stage img").removeAttribute("src");
@@ -149,6 +183,7 @@ export class LabelScanner extends HTMLElement {
     this.ui(".scan-result").hidden = true;
     this.ui<HTMLButtonElement>('[data-scan="read"]').disabled = false;
     const box = this.ui(".crop-outline");
+    box.hidden = false;
     Object.assign(box.style, {
       left: region.left * 100 + "%",
       top: region.top * 100 + "%",
@@ -198,15 +233,8 @@ export class LabelScanner extends HTMLElement {
       this.ui<HTMLImageElement>(".scan-stage img").src = decoded.preview;
       this.ui(".scan-edit").hidden = false;
       this.setCrop({ ...full }, "Full");
-      if (sample) {
-        await this.analyse();
-        return;
-      }
-      this.status(
-        decoded.heif
-          ? "HEIC photo ready. Select a label to analyse."
-          : "Photo ready. Select a label to analyse.",
-      );
+      this.ui(".crop-outline").hidden = true;
+      await this.analyse(!sample);
     } catch (err) {
       if (ticket === this.sequence)
         this.status(
@@ -215,6 +243,42 @@ export class LabelScanner extends HTMLElement {
             : "Photo unavailable. You can enter the label below.",
         );
     }
+  }
+  private chooseLabel(regions: Crop[]) {
+    this.regions = regions;
+    this.reading = undefined;
+    this.ui(".scan-result").hidden = true;
+    this.ui(".crop-outline").hidden = true;
+    const options = this.ui(".label-options");
+    const markers = this.ui(".label-markers");
+    options.innerHTML =
+      '<h4>Which label would you like to read?</h4><div class="scan-presets"></div>';
+    markers.replaceChildren();
+    regions.forEach((region, index) => {
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.dataset.label = String(index);
+      choice.setAttribute("aria-pressed", "false");
+      choice.textContent = "Label " + (index + 1);
+      options.lastElementChild!.append(choice);
+      const marker = choice.cloneNode(true) as HTMLButtonElement;
+      marker.textContent = String(index + 1);
+      marker.setAttribute(
+        "aria-label",
+        "Choose label " + (index + 1) + " in photo",
+      );
+      Object.assign(marker.style, {
+        left: region.left * 100 + "%",
+        top: region.top * 100 + "%",
+        width: region.width * 100 + "%",
+        height: region.height * 100 + "%",
+      });
+      markers.append(marker);
+    });
+    this.status(
+      regions.length +
+        " label areas detected. Tap a numbered label to read it.",
+    );
   }
   private show(result: Reading) {
     this.reading = result;
@@ -255,7 +319,7 @@ export class LabelScanner extends HTMLElement {
         : "Try a tighter crop, use better light, or enter the details below.",
     );
   }
-  private async analyse() {
+  private async analyse(detect = false) {
     if (!this.photo) return;
     this.controller?.abort();
     const controller = new AbortController(),
@@ -265,20 +329,25 @@ export class LabelScanner extends HTMLElement {
     this.ui(".scan-result").hidden = true;
     const button = this.ui<HTMLButtonElement>('[data-scan="read"]');
     button.disabled = true;
-    this.status("Resizing the selected label…");
+    this.status(
+      detect ? "Checking the photo for bottle labels…" : "Reading your label…",
+    );
     const timer = setTimeout(() => controller.abort("timeout"), 105000);
     try {
       const crop = await cropPhoto(this.photo.canvas, this.region);
-      const response = await fetch("/api/label/prepare", {
-        method: "POST",
-        headers: {
-          "Content-Type": "image/jpeg",
-          "X-Label-Vision": this.hosted && !this.sample ? "hosted" : "device",
-          "X-Label-Kind": this.dataset.kind ?? "Sake",
-        },
-        body: crop,
-        signal,
-      });
+      const prepare = (hosted: boolean) =>
+        fetch("/api/label/prepare", {
+          method: "POST",
+          headers: {
+            "Content-Type": "image/jpeg",
+            "X-Label-Vision": hosted ? "hosted" : "device",
+            "X-Label-Kind": this.dataset.kind ?? "Sake",
+          },
+          body: crop,
+          signal,
+        });
+      const hosted = this.hosted && !this.sample;
+      const response = await prepare(hosted && !detect);
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
         throw Error(
@@ -292,14 +361,43 @@ export class LabelScanner extends HTMLElement {
         result = await response.json();
       else {
         const { readLabel } = await import("./label-read");
-        result = await readLabel(
+        const local = await readLabel(
           await response.blob(),
           kind,
           (s) => {
             if (!signal.aborted) this.status(s);
           },
           signal,
+          detect
+            ? {
+                width: Number(response.headers.get("X-Label-Width")),
+                height: Number(response.headers.get("X-Label-Height")),
+                visual: visualLabelRegions(this.photo.canvas),
+              }
+            : undefined,
+          this.regions.length > 1,
         );
+        if (signal.aborted) return;
+        if ("regions" in local) {
+          if (local.regions.length > 1) this.chooseLabel(local.regions);
+          else {
+            this.ui(".manual-area").hidden = false;
+            this.ui(".crop-outline").hidden = false;
+            this.status(
+              "More than one bottle name is visible. Select the area around one label, then tap Analyse label.",
+            );
+          }
+          return;
+        }
+        result = local;
+        if (hosted && detect) {
+          const expert = await prepare(true);
+          if (
+            expert.ok &&
+            expert.headers.get("Content-Type")?.startsWith("application/json")
+          )
+            result = await expert.json();
+        }
       }
       if (!signal.aborted) {
         this.show(result);

@@ -46,7 +46,7 @@ try {
     };
   }
   await page.locator("[data-photo=upload]").setInputFiles(file);
-  await page.locator("[data-scan=read]").click();
+  assert.equal(await page.locator("[data-scan=read]").isVisible(), false);
   await page.locator(".scan-result:visible").waitFor({ timeout: 110000 });
   const identified = await page.locator(".scan-result h4").innerText();
   assert.notEqual(identified, "Bottle name uncertain");
